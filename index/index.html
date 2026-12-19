@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CloudForge Hub v3 — GitHub-Style Repo, Pages & AI Builder</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="hamburger-btn" id="btnOpenDrawer" aria-label="เปิดเมนู">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="brand">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>
+        </svg>
+        <span class="brand-name">CloudForge</span>
+        <span class="repo-slash">/</span>
+        <span class="repo-name" id="repoTitle">cloud-phone-forge</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-sm" id="btnQuickCreateFile" title="สร้างไฟล์ใหม่">+ File</button>
+      <button class="btn btn-sm btn-accent" id="btnOpenAiQuick">✦ AI</button>
+    </div>
+  </header>
+
+  <!-- 3-LINE SLIDE DRAWER (GITHUB STYLE) -->
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="drawer" id="sideDrawer" aria-hidden="true">
+    <div class="drawer-header">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>
+        </svg>
+        <strong>CloudForge Menu</strong>
+      </div>
+      <button class="icon-btn" id="btnCloseDrawer">✕</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="drawer-section">
+        <div class="drawer-section-title">
+          <span>Repositories</span>
+          <button class="mini-link" id="btnDrawerNewRepo">+ สร้างใหม่</button>
+        </div>
+        <div class="drawer-repo-list" id="drawerRepoList"></div>
+      </div>
+
+      <div class="drawer-section">
+        <div class="drawer-section-title">สร้างและจัดการ</div>
+        <button class="drawer-item" id="btnDrawerNewFile">📄 <span>Create File (ตั้งชื่อแล้วกด Enter)</span></button>
+        <button class="drawer-item" id="btnDrawerNewFolder">📁 <span>Create Folder</span></button>
+        <button class="drawer-item" data-nav="repos">🗂 <span>จัดการ Repositories ทั้งหมด</span></button>
+        <button class="drawer-item" id="btnDrawerExportZip">⬇ <span>Export Repo ปัจจุบัน (.zip)</span></button>
+      </div>
+
+      <div class="drawer-section">
+        <div class="drawer-section-title">หมวดหมู่เครื่องมือ</div>
+        <button class="drawer-item" data-nav="code">&lt;/&gt; <span>Code Explorer</span></button>
+        <button class="drawer-item" data-nav="pages">🌐 <span>Pages (เผยแพร่ Public &amp; URL)</span></button>
+        <button class="drawer-item" data-nav="actions">▶ <span>Cloud Phone &amp; Timeline</span></button>
+        <button class="drawer-item" data-nav="ai">✦ <span>AI สร้างโปรเจกต์</span></button>
+        <button class="drawer-item" data-nav="settings">⚙ <span>Settings &amp; API Key</span></button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- TABS -->
+  <nav class="repo-tabs">
+    <button class="tab-btn active" data-tab="code">
+      <span>&lt;/&gt;</span> Code
+      <span class="tab-count" id="fileCountBadge">0</span>
+    </button>
+    <button class="tab-btn" data-tab="repos">
+      <span>🗂</span> Repositories
+      <span class="tab-count" id="repoCountBadge">0</span>
+    </button>
+    <button class="tab-btn" data-tab="pages">
+      <span>🌐</span> Pages
+    </button>
+    <button class="tab-btn" data-tab="actions">
+      <span>▶</span> Cloud Phone &amp; Timeline
+    </button>
+    <button class="tab-btn" data-tab="ai">
+      <span>✦</span> AI สร้างโปรเจกต์
+    </button>
+    <button class="tab-btn" data-tab="settings">
+      <span>⚙</span> Settings
+    </button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: CODE EXPLORER -->
+    <section id="tab-code" class="tab-panel active">
+      <div class="code-layout">
+        <aside class="sidebar">
+          <div class="sidebar-header">
+            <span class="branch-pill">⎇ main</span>
+            <div class="sidebar-actions">
+              <button class="icon-btn" id="btnNewFile">+ ไฟล์</button>
+              <button class="icon-btn" id="btnNewFolder">+ โฟลเดอร์</button>
+            </div>
+          </div>
+
+          <div class="upload-bar">
+            <label class="upload-btn">
+              ↑ อัปโหลดไฟล์
+              <input type="file" id="inputUploadFile" multiple hidden>
+            </label>
+            <label class="upload-btn">
+              ↑ อัปโหลดโฟลเดอร์
+              <input type="file" id="inputUploadFolder" webkitdirectory multiple hidden>
+            </label>
+          </div>
+
+          <div class="search-box">
+            <input type="text" id="fileSearch" placeholder="ค้นหาไฟล์ เช่น .yml, index.html...">
+          </div>
+
+          <div class="file-tree" id="fileTree"></div>
+        </aside>
+
+        <div class="editor-area">
+          <div class="editor-toolbar">
+            <div class="file-path-bar">
+              <span id="currentFileIcon">📄</span>
+              <span id="currentFilePath" class="file-path">เลือกไฟล์หรือสร้างไฟล์ใหม่</span>
+              <span id="currentFileDirty" class="dirty-dot" hidden title="ยังไม่ได้บันทึก">●</span>
+            </div>
+            <div class="editor-actions">
+              <span id="fileMeta" class="file-meta"></span>
+              <button class="btn btn-sm" id="btnRunYml" hidden>▶ เปิดใน Timeline</button>
+              <button class="btn btn-sm btn-primary" id="btnSaveFile">บันทึก (Ctrl+S)</button>
+              <button class="btn btn-sm" id="btnDownloadFile">ดาวน์โหลด</button>
+              <button class="btn btn-sm btn-danger" id="btnDeleteFile">ลบ</button>
+            </div>
+          </div>
+
+          <div class="editor-wrapper">
+            <div class="line-numbers" id="lineNumbers">1</div>
+            <textarea id="codeEditor" spellcheck="false" placeholder="พิมพ์หรือวางโค้ดที่นี่ได้ตามใจชอบ... เช่น .yml, .html, .js, .py, .md"></textarea>
+          </div>
+
+          <div class="editor-footer">
+            <span id="editorLangBadge" class="lang-badge">Plain Text</span>
+            <span class="footer-hint">Ctrl+S บันทึก • Tab ย่อหน้า • บันทึกอัตโนมัติในเบราว์เซอร์</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: REPOSITORIES -->
+    <section id="tab-repos" class="tab-panel">
+      <div class="card">
+        <div class="card-header row-between">
+          <div>
+            <h2>Repositories ของคุณ</h2>
+            <p class="muted">สร้าง สลับ เปลี่ยนชื่อ หรือลบ Repository ได้เหมือน GitHub จริงๆ</p>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-accent" id="btnReposGoAi">✦ ให้ AI สร้างโปรเจกต์ใหม่</button>
+            <button class="btn btn-primary" id="btnCreateRepoMain">+ New Repository</button>
+          </div>
+        </div>
+        <div class="repo-grid" id="repoGrid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2.5: PAGES (PUBLISH PUBLIC & CUSTOM URL) -->
+    <section id="tab-pages" class="tab-panel">
+      <div class="actions-layout">
+        <div class="card">
+          <div class="card-header row-between">
+            <div>
+              <h2>🌐 CloudForge Pages (เผยแพร่ Public)</h2>
+              <p class="muted">ตั้งค่า Repository ให้เป็น Public เลือก URL และนามสกุลโดเมนที่มีจุด (<code>.</code>) พร้อมสร้างไฟล์ <code>CNAME</code> และพรีวิวเว็บจริงทันที</p>
+            </div>
+            <span class="status-pill" id="pagesStatusPill">PRIVATE</span>
+          </div>
+
+          <div class="form-group">
+            <label for="pagesVisibility">สถานะ Repository</label>
+            <select id="pagesVisibility">
+              <option value="public">Public (เปิดให้ทุกคนเข้าชมได้)</option>
+              <option value="private">Private (ส่วนตัว)</option>
+            </select>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="pagesBranch">Branch ที่ใช้เผยแพร่</label>
+              <select id="pagesBranch">
+                <option value="main">main (/ root)</option>
+                <option value="gh-pages">gh-pages (/ root)</option>
+                <option value="docs">main (/docs)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="pagesTld">นามสกุลโดเมน (มีจุด .)</label>
+              <select id="pagesTld">
+                <option value=".github.io">.github.io (ฟรีบน GitHub Pages)</option>
+                <option value=".pages.dev">.pages.dev (ฟรีบน Cloudflare)</option>
+                <option value=".com">.com (โดเมนตัวเอง)</option>
+                <option value=".net">.net (โดเมนตัวเอง)</option>
+                <option value=".io">.io (โดเมนตัวเอง)</option>
+                <option value=".dev">.dev (โดเมนตัวเอง)</option>
+                <option value=".app">.app (โดเมนตัวเอง)</option>
+                <option value=".th">.th (โดเมนไทย)</option>
+                <option value="custom">กำหนดเอง...</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="pagesSlug">ชื่อ URL ของเว็บ (Subdomain / Domain)</label>
+            <input type="text" id="pagesSlug" placeholder="เช่น my-cloudforge หรือ cloudforge.com">
+          </div>
+
+          <div class="notice-box info" id="pagesUrlPreviewBox">
+            URL ที่ตั้งไว้: <strong id="pagesFullUrl">https://cloud-phone-forge.github.io</strong>
+          </div>
+
+          <div class="card-footer-actions">
+            <button class="btn btn-primary" id="btnPublishPages">🚀 เผยแพร่ Public &amp; สร้างไฟล์ CNAME</button>
+            <button class="btn btn-accent" id="btnOpenLivePreview">↗ เปิดพรีวิวเว็บในแท็บใหม่</button>
+            <button class="btn" id="btnCopyPagesUrl">📋 คัดลอก URL</button>
+            <button class="btn" id="btnExportPagesZip">⬇ Export .zip ไปอัปจริง</button>
+          </div>
+
+          <div class="notice-box warn" style="margin-top:12px;">
+            หมายเหตุ: เบราว์เซอร์ไม่สามารถจดโดเมน <code>.com/.net</code> จริงบนอินเทอร์เน็ตเองได้โดยตรง ปุ่มนี้จะเปิด <strong>Live Preview</strong> ภายในเว็บพร้อมสร้างไฟล์ <code>CNAME</code> ให้ทันที เมื่อกด <strong>Export .zip</strong> ไปอัปขึ้น GitHub Pages หรือ Cloudflare Pages ก็จะออนไลน์ Public ทั่วโลกตาม URL จริงได้ครับ
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header row-between">
+            <div>
+              <h2>Live Public Preview</h2>
+              <p class="muted">แสดงผลหน้าเว็บจากไฟล์ <code>index.html</code> + <code>styles.css</code> + <code>app.js</code> ใน Repo ปัจจุบัน</p>
+            </div>
+            <button class="btn btn-sm" id="btnRefreshPreview">↻ รีเฟรช</button>
+          </div>
+          <div class="preview-browser">
+            <div class="preview-address">
+              <span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span>
+              <span class="preview-url" id="previewAddressUrl">https://cloud-phone-forge.github.io</span>
+            </div>
+            <iframe id="pagesPreviewFrame" sandbox="allow-scripts allow-modals allow-forms" title="Live Page Preview"></iframe>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CLOUD PHONE & TIMELINE -->
+    <section id="tab-actions" class="tab-panel">
+      <div class="actions-layout">
+        <div class="card spec-card">
+          <div class="card-header">
+            <h2>ตั้งค่าโครง Cloud Phone (สร้าง .yml)</h2>
+            <p class="muted">ระบุ RAM, CPU, Core, Renderer, ซอฟต์แวร์ และเพดานเวลา แล้วบันทึกลง Repo ปัจจุบัน</p>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group full">
+              <label for="wfFileName">ชื่อไฟล์ Workflow</label>
+              <input type="text" id="wfFileName" value=".github/workflows/cloud-phone.yml">
+            </div>
+            <div class="form-group">
+              <label for="wfOs">ระบบปฏิบัติการ (Base Image)</label>
+              <select id="wfOs">
+                <option value="redroid/redroid:14.0.0-latest">Android 14 (ReDroid)</option>
+                <option value="redroid/redroid:13.0.0-latest" selected>Android 13 (ReDroid)</option>
+                <option value="redroid/redroid:12.0.0-latest">Android 12 (ReDroid)</option>
+                <option value="redroid/redroid:11.0.0-latest">Android 11 (ReDroid)</option>
+                <option value="android-emulator-34">Android 14 (QEMU Emulator)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="wfArch">สถาปัตยกรรม CPU</label>
+              <select id="wfArch">
+                <option value="arm64">ARM64 (Native)</option>
+                <option value="x86_64" selected>x86_64 (Intel/AMD)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="wfCores">จำนวน Core: <strong id="wfCoresVal">4</strong> Cores</label>
+              <input type="range" id="wfCores" min="2" max="16" step="2" value="4">
+            </div>
+            <div class="form-group">
+              <label for="wfRam">RAM: <strong id="wfRamVal">8</strong> GB</label>
+              <input type="range" id="wfRam" min="2" max="32" step="2" value="8">
+            </div>
+            <div class="form-group">
+              <label for="wfRenderer">Graphics Renderer</label>
+              <select id="wfRenderer">
+                <option value="host">Host GPU (NVENC / VAAPI)</option>
+                <option value="guest" selected>SwiftShader (CPU)</option>
+                <option value="angle">ANGLE (OpenGL ES)</option>
+                <option value="virgl">VirGL (Paravirtual 3D)</option>
+                <option value="lavapipe">Lavapipe (Vulkan CPU)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="wfTimeout">เพดานเวลา: <strong id="wfTimeoutVal">360</strong> นาที (<span id="wfTimeoutHours">6.0</span> ชม.)</label>
+              <input type="range" id="wfTimeout" min="30" max="1440" step="30" value="360">
+            </div>
+            <div class="form-group full">
+              <label for="wfResolution">ความละเอียดหน้าจอ &amp; FPS</label>
+              <select id="wfResolution">
+                <option value="720x1280@30">720 × 1280 @ 30 FPS</option>
+                <option value="1080x1920@60" selected>1080 × 1920 @ 60 FPS</option>
+                <option value="540x960@24">540 × 960 @ 24 FPS</option>
+              </select>
+            </div>
+            <div class="form-group full">
+              <label>ซอฟต์แวร์เสริม (Software Stack)</label>
+              <div class="checkbox-grid" id="wfSoftwareGroup">
+                <label class="chip-check"><input type="checkbox" value="ws-scrcpy" checked> ws-scrcpy (คุมผ่านเว็บ)</label>
+                <label class="chip-check"><input type="checkbox" value="cloudflare-tunnel" checked> Cloudflare Tunnel</label>
+                <label class="chip-check"><input type="checkbox" value="adb-tcp" checked> ADB over TCP</label>
+                <label class="chip-check"><input type="checkbox" value="microg"> MicroG / GMS Stub</label>
+                <label class="chip-check"><input type="checkbox" value="novnc"> noVNC Backup</label>
+                <label class="chip-check"><input type="checkbox" value="audio-relay"> Audio Relay</label>
+                <label class="chip-check"><input type="checkbox" value="persist-data"> Persistent Volume</label>
+                <label class="chip-check"><input type="checkbox" value="docker-compose"> ออก docker-compose.yml คู่กัน</label>
+              </div>
+            </div>
+          </div>
+
+          <div id="specNotice" class="notice-box info"></div>
+          <div class="card-footer-actions">
+            <button class="btn btn-primary" id="btnGenerateYml">✦ สร้างไฟล์ .yml เข้า Repo</button>
+            <button class="btn btn-accent" id="btnSimulateRun">▶ จำลองการรัน &amp; ไทม์ไลน์</button>
+          </div>
+        </div>
+
+        <div class="card timeline-card">
+          <div class="card-header row-between">
+            <div>
+              <h2>Execution Timeline</h2>
+              <p class="muted">ดูลำดับการทำงานและสถานะแต่ละขั้นตอน</p>
+            </div>
+            <span class="status-pill" id="runStatusPill">IDLE</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="runProgressBar" style="width: 0%"></div>
+          </div>
+          <div class="timeline-list" id="timelineList"></div>
+          <div class="console-box">
+            <div class="console-header">
+              <span>Live Runner Console</span>
+              <button class="icon-btn" id="btnClearLog">ล้าง Log</button>
+            </div>
+            <pre id="consoleLog">[ready] พร้อมจำลองการรัน Workflow...</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: AI PROJECT BUILDER & CHAT -->
+    <section id="tab-ai" class="tab-panel">
+      <div class="ai-split">
+        <div class="card">
+          <div class="card-header">
+            <h2>✦ AI สร้างโปรเจกต์อัตโนมัติ</h2>
+            <p class="muted">บอกไอเดียและตั้งชื่อ Repository แล้ว AI จะสร้างโครงไฟล์ + โฟลเดอร์ + โค้ดครบชุดให้ทันที</p>
+          </div>
+
+          <div class="form-group">
+            <label for="aiProjectName">ชื่อโปรเจกต์ / Repository ใหม่</label>
+            <input type="text" id="aiProjectName" placeholder="เช่น my-cloud-game หรือ my-web-shop">
+          </div>
+
+          <div class="form-group">
+            <label for="aiTemplateType">ประเภทโปรเจกต์</label>
+            <select id="aiTemplateType">
+              <option value="auto">ให้ AI วิเคราะห์จากข้อความที่พิมพ์</option>
+              <option value="cloudphone">Cloud Phone (.yml + docker-compose + script)</option>
+              <option value="webapp">เว็บไซต์ Static (index.html + styles.css + app.js)</option>
+              <option value="nodeapi">Backend API (Node.js + Express + Dockerfile)</option>
+              <option value="pythonbot">Python Script / Automation Bot</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="aiProjectDesc">รายละเอียดที่อยากให้สร้าง</label>
+            <textarea id="aiProjectDesc" rows="3" placeholder="เช่น สร้างโครง Cloud Phone Android 14 RAM 16GB 8 Core รัน 6 ชม. ใช้ Host GPU พร้อม docker-compose"></textarea>
+          </div>
+
+          <div class="card-footer-actions">
+            <button class="btn btn-primary" id="btnAiCreateProject">✦ สร้างโปรเจกต์เป็น Repository ใหม่</button>
+          </div>
+        </div>
+
+        <div class="ai-chat-card">
+          <div class="card-header row-between">
+            <div>
+              <h2>AI Studio Chat</h2>
+              <p class="muted" id="aiModeLabel">โหมด Local Smart Generator (ออฟไลน์) — เชื่อม API จริงเพิ่มได้ใน Settings</p>
+            </div>
+            <button class="btn btn-sm" id="btnClearChat">ล้างแชท</button>
+          </div>
+
+          <div class="ai-prompts">
+            <button class="prompt-chip" data-prompt="สร้างโปรเจกต์ Cloud Phone Android 13 RAM 8GB 4 Core รัน 6 ชม.">Cloud Phone 8GB 6 ชม.</button>
+            <button class="prompt-chip" data-prompt="สร้างโปรเจกต์เว็บไซต์ Portfolio หน้าเดียวพร้อม Dark Mode">เว็บ Portfolio</button>
+            <button class="prompt-chip" data-prompt="สร้างโปรเจกต์ Node.js API พร้อม Dockerfile">Node.js API</button>
+            <button class="prompt-chip" data-prompt="สร้างโปรเจกต์ Python Bot พร้อม requirements.txt">Python Bot</button>
+          </div>
+
+          <div class="chat-messages" id="chatMessages"></div>
+
+          <form class="chat-input-bar" id="chatForm">
+            <input type="text" id="chatInput" placeholder="สั่งให้ AI สร้างไฟล์ โค้ด หรือทั้งโปรเจกต์...">
+            <button type="submit" class="btn btn-primary">ส่ง</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: SETTINGS -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="settings-grid">
+        <div class="card">
+          <h2>Repository ปัจจุบัน</h2>
+          <div class="form-group">
+            <label for="settingRepoName">เปลี่ยนชื่อ Repository</label>
+            <input type="text" id="settingRepoName" value="cloud-phone-forge">
+          </div>
+          <div class="card-footer-actions">
+            <button class="btn btn-primary" id="btnSaveRepoName">บันทึกชื่อ</button>
+            <button class="btn btn-danger" id="btnResetDemo">รีเซ็ตข้อมูลทั้งหมด</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>เชื่อมต่อ AI API จริง (ไม่บังคับ)</h2>
+          <p class="muted">ค่าเริ่มต้นทำงานแบบออฟไลน์ได้ทันที หากต้องการเรียกโมเดลจริงใส่ API Key ด้านล่าง (เก็บไว้ในเบราว์เซอร์เท่านั้น)</p>
+          <div class="form-group">
+            <label for="settingAiProvider">ผู้ให้บริการ</label>
+            <select id="settingAiProvider">
+              <option value="local">Local Smart Generator (ออฟไลน์ / ฟรี)</option>
+              <option value="gemini">Google Gemini API</option>
+              <option value="openai">OpenAI Compatible API</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="settingApiKey">API Key</label>
+            <input type="password" id="settingApiKey" placeholder="ใส่ API Key (ถ้าใช้โหมดออนไลน์)">
+          </div>
+          <div class="form-group">
+            <label for="settingModel">Model Name</label>
+            <input type="text" id="settingModel" value="gemini-2.0-flash">
+          </div>
+          <div class="card-footer-actions">
+            <button class="btn btn-primary" id="btnSaveAiSettings">บันทึกการตั้งค่า AI</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: CREATE FILE / FOLDER / REPO -->
+  <div class="modal-backdrop" id="createModal" hidden>
+    <div class="modal">
+      <h3 id="modalTitle">สร้างไฟล์ใหม่</h3>
+      <p class="muted" id="modalHint">ระบุชื่อไฟล์แล้วกด Enter ได้เลย</p>
+      <input type="text" id="modalInput" placeholder=".github/workflows/cloud-phone.yml">
+      <div class="modal-actions">
+        <button class="btn" id="modalCancel">ยกเลิก</button>
+        <button class="btn btn-primary" id="modalConfirm">สร้าง (Enter)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
